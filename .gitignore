@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+.venv/
+venv/
+.env
+*.duckdb
+*.duckdb.wal
+data/**/*.csv
+data/**/*.parquet
+.vscode/
