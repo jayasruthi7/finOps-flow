@@ -1,3 +1,6 @@
+import pyarrow.csv as arrow_csv
+import pyarrow.parquet as pq
+
 AWS_COLUMNS = [
     "identity/LineItemId",
     "lineItem/UsageAccountId",
@@ -52,3 +55,33 @@ def generate_aws_data(num_records=10000):
 
 if __name__ == "_main_":
     generate_aws_data()
+
+def convert_aws_to_parquet():
+    csv_path = Path("data/raw/aws/aws_cur.csv")
+    parquet_path = Path("data/parquet/aws_cur.parquet")
+
+    parquet_path.parent.mkdir(parents=True, exist_ok=True)
+
+    if not csv_path.exists():
+        print("AWS CSV file not found.")
+        return
+
+    table = arrow_csv.read_csv(csv_path)
+
+    pq.write_table(
+        table,
+        parquet_path,
+        compression="snappy"
+    )
+
+    parquet_file = pq.ParquetFile(parquet_path)
+
+    print("AWS Parquet conversion successful!")
+    print("Total records:", parquet_file.metadata.num_rows)
+    print("Total columns:", parquet_file.metadata.num_columns)
+    print("File location:", parquet_path)
+
+
+if __name__ == "_main_":
+    generate_aws_data()
+    convert_aws_to_parquet()
