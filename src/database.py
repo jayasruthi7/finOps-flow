@@ -52,3 +52,48 @@ total_cost = connection.execute("""
 print("Total cloud cost:", total_cost[0])
 
 connection.close()
+
+# Week 1 - Day 3: Parquet export and querying
+
+from pathlib import Path
+
+connection = duckdb.connect("finopsflow.duckdb")
+
+Path("data/parquet").mkdir(
+    parents=True,
+    exist_ok=True
+)
+
+connection.execute("""
+    COPY billing_test
+    TO 'data/parquet/billing_test.parquet'
+    (FORMAT PARQUET)
+""")
+
+print("\nBilling test Parquet file created successfully!")
+
+parquet_records = connection.execute("""
+    SELECT *
+    FROM read_parquet('data/parquet/billing_test.parquet')
+""").fetchall()
+
+print("Records from Parquet file:")
+
+for record in parquet_records:
+    print(record)
+
+row_count = connection.execute("""
+    SELECT COUNT(*)
+    FROM read_parquet('data/parquet/billing_test.parquet')
+""").fetchone()
+
+print("Total Parquet records:", row_count[0])
+
+parquet_cost = connection.execute("""
+    SELECT SUM(cost)
+    FROM read_parquet('data/parquet/billing_test.parquet')
+""").fetchone()
+
+print("Total cost from Parquet:", parquet_cost[0])
+
+connection.close()
