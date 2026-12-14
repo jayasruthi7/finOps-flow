@@ -149,3 +149,57 @@ if aws_parquet_valid and azure_parquet_valid:
     print("Parquet pipeline is ready.")
 else:
     print("Parquet pipeline validation pending.")
+
+
+# Week 1 - Day 4: Pipeline consistency testing
+
+def compare_billing_records(provider, csv_file, parquet_file):
+    csv_path = Path(csv_file)
+    parquet_path = Path(parquet_file)
+
+    print(f"\nChecking {provider} pipeline consistency...")
+
+    if not csv_path.exists() or not parquet_path.exists():
+        print(f"{provider} consistency check pending.")
+        print("Required billing files are not available.")
+        return False
+
+    try:
+        with csv_path.open("r", newline="") as file:
+            reader = csv.DictReader(file)
+            csv_rows = sum(1 for row in reader)
+
+        parquet_data = pq.ParquetFile(parquet_path)
+        parquet_rows = parquet_data.metadata.num_rows
+
+        print("CSV records:", csv_rows)
+        print("Parquet records:", parquet_rows)
+
+        if csv_rows == parquet_rows and csv_rows > 0:
+            print(f"{provider} consistency check passed!")
+            return True
+
+        print(f"{provider} consistency check failed!")
+        return False
+
+    except Exception as error:
+        print("Pipeline testing error:", error)
+        return False
+
+
+aws_consistency = compare_billing_records(
+    "AWS",
+    "data/raw/aws/aws_cur.csv",
+    "data/parquet/aws_cur.parquet"
+)
+
+azure_consistency = compare_billing_records(
+    "Azure",
+    "data/raw/azure/azure_billing.csv",
+    "data/parquet/azure_billing.parquet"
+)
+
+if aws_consistency and azure_consistency:
+    print("\nBilling pipeline consistency checks passed!")
+else:
+    print("\nBilling pipeline checks pending or unsuccessful.")
