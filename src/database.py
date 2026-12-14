@@ -97,3 +97,48 @@ parquet_cost = connection.execute("""
 print("Total cost from Parquet:", parquet_cost[0])
 
 connection.close()
+
+# Week 1 - Day 4: Cloud cost aggregation
+
+connection = duckdb.connect("finopsflow.duckdb")
+
+print("\nProvider-wise cloud cost:")
+
+provider_cost = connection.execute("""
+    SELECT provider,
+           COUNT(*) AS total_records,
+           SUM(cost) AS total_cost
+    FROM read_parquet('data/parquet/billing_test.parquet')
+    GROUP BY provider
+    ORDER BY total_cost DESC
+""").fetchall()
+
+for record in provider_cost:
+    print(record)
+
+print("\nService-wise cloud cost:")
+
+service_cost = connection.execute("""
+    SELECT provider,
+           service,
+           SUM(cost) AS total_cost
+    FROM read_parquet('data/parquet/billing_test.parquet')
+    GROUP BY provider, service
+    ORDER BY total_cost DESC
+""").fetchall()
+
+for record in service_cost:
+    print(record)
+
+print("\nAverage cloud service cost:")
+
+average_cost = connection.execute("""
+    SELECT ROUND(AVG(cost), 2)
+    FROM read_parquet('data/parquet/billing_test.parquet')
+""").fetchone()
+
+print("Average cost:", average_cost[0])
+
+print("Cloud cost aggregation completed successfully!")
+
+connection.close()
