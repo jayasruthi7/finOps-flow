@@ -1,3 +1,4 @@
+import sys
 import pyarrow.csv as arrow_csv
 import pyarrow.parquet as pq
 
@@ -85,3 +86,27 @@ def convert_aws_to_parquet():
 if __name__ == "_main_":
     generate_aws_data()
     convert_aws_to_parquet()
+
+def generate_large_aws_dataset(num_records=1000000):
+    print("\nStarting large-scale AWS data generation...")
+
+    generate_aws_data(num_records)
+    convert_aws_to_parquet()
+
+    parquet_path = Path("data/parquet/aws_cur.parquet")
+    parquet_file = pq.ParquetFile(parquet_path)
+
+    actual_rows = parquet_file.metadata.num_rows
+
+    print("Expected records:", num_records)
+    print("Actual records:", actual_rows)
+    print("Total columns:", parquet_file.metadata.num_columns)
+
+    if actual_rows == num_records:
+        print("AWS large-scale ingestion successful!")
+    else:
+        print("AWS record count validation failed.")
+
+if __name__ == "__main__":
+    if "--large" in sys.argv:
+        generate_large_aws_dataset()
