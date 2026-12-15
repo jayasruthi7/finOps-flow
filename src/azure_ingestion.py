@@ -16,6 +16,10 @@ import random
 from pathlib import Path
 from datetime import date, timedelta
 
+# Week 1 - Day 3: Azure CSV to Parquet conversion
+import pyarrow.csv as arrow_csv
+import pyarrow.parquet as pq
+
 
 def generate_azure_data(num_records=10000):
     random.seed(43)
@@ -50,6 +54,32 @@ def generate_azure_data(num_records=10000):
     print("File location:", output_path)
 
 
+def convert_azure_to_parquet():
+    csv_path = Path("data/raw/azure/azure_billing.csv")
+    parquet_path = Path("data/parquet/azure_billing.parquet")
+
+    parquet_path.parent.mkdir(parents=True, exist_ok=True)
+
+    if not csv_path.exists():
+        print("Azure CSV file not found.")
+        return
+
+    table = arrow_csv.read_csv(csv_path)
+
+    pq.write_table(
+        table,
+        parquet_path,
+        compression="snappy"
+    )
+
+    parquet_file = pq.ParquetFile(parquet_path)
+
+    print("Azure Parquet conversion successful!")
+    print("Total records:", parquet_file.metadata.num_rows)
+    print("Total columns:", parquet_file.metadata.num_columns)
+    print("File location:", parquet_path)
+
+
 if __name__ == "__main__":
     print("Azure Billing Dataset Columns:")
 
@@ -57,3 +87,4 @@ if __name__ == "__main__":
         print(column)
 
     generate_azure_data()
+    convert_azure_to_parquet()
