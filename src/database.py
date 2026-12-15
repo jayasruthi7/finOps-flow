@@ -142,3 +142,65 @@ print("Average cost:", average_cost[0])
 print("Cloud cost aggregation completed successfully!")
 
 connection.close()
+
+# Week 1 - Day 5: DuckDB performance benchmarking
+
+import time
+
+connection = duckdb.connect("finopsflow.duckdb")
+
+print("\nStarting DuckDB performance testing...")
+
+connection.execute("""
+    CREATE OR REPLACE TABLE billing_benchmark AS
+    SELECT
+        i AS record_id,
+        CASE
+            WHEN i % 2 = 0 THEN 'AWS'
+            ELSE 'Azure'
+        END AS provider,
+        CASE
+            WHEN i % 3 = 0 THEN 'Compute'
+            WHEN i % 3 = 1 THEN 'Storage'
+            ELSE 'Database'
+        END AS service,
+        CAST((i % 1000) / 100.0 AS DECIMAL(12, 2)) AS cost
+    FROM range(1000000) AS records(i)
+""")
+
+print("Benchmark dataset created successfully!")
+
+record_count = connection.execute("""
+    SELECT COUNT(*) FROM billing_benchmark
+""").fetchone()[0]
+
+print("Total benchmark records:", record_count)
+
+start_time = time.perf_counter()
+
+results = connection.execute("""
+    SELECT
+        provider,
+        service,
+        COUNT(*) AS total_records,
+        SUM(cost) AS total_cost
+    FROM billing_benchmark
+    GROUP BY provider, service
+    ORDER BY total_cost DESC
+""").fetchall()
+
+end_time = time.perf_counter()
+
+print("\nLarge-scale aggregation results:")
+
+for record in results:
+    print(record)
+
+execution_time = end_time - start_time
+
+print("\nQuery execution time:",
+      round(execution_time, 4), "seconds")
+
+print("DuckDB performance testing completed!")
+
+connection.close()
