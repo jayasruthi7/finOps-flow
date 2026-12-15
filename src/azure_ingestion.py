@@ -23,6 +23,9 @@ import pyarrow.parquet as pq
 # Week 1 - Day 4: Large-scale Azure billing ingestion
 import sys
 
+# Week 1 - Day 5: Azure billing data quality validation
+import duckdb
+
 
 def generate_azure_data(num_records=10000):
     random.seed(43)
@@ -104,9 +107,68 @@ def generate_large_azure_dataset(num_records=1000000):
         print("Azure record count validation failed.")
 
 
+def validate_azure_data_quality():
+    parquet_path = Path("data/parquet/azure_billing.parquet")
+
+    if not parquet_path.exists():
+        print("Azure Parquet dataset not found.")
+        return False
+
+    connection = duckdb.connect()
+
+    try:
+        print("\nStarting Azure data quality validation...")
+
+        result = connection.execute("""
+            SELECT
+                COUNT(*) AS total_records,
+                COUNT(DISTINCT ResourceId)
+                    AS unique_records,
+                COUNT(*) FILTER (
+                    WHERE SubscriptionId IS NULL
+                    OR Date IS NULL
+                    OR ResourceId IS NULL
+                    OR ResourceGroup IS NULL
+                    OR ServiceName IS NULL
+                    OR MeterCategory IS NULL
+                    OR Quantity IS NULL
+                    OR CostInBillingCurrency IS NULL
+                ) AS missing_records,
+                COUNT(*) FILTER (
+                    WHERE CostInBillingCurrency < 0
+                    OR Quantity < 0
+                ) AS invalid_records,
+                ROUND(SUM(CostInBillingCurrency), 2)
+                    AS total_cost
+            FROM read_parquet(
+                'data/parquet/azure_billing.parquet'
+            )
+        """).fetchone()
+
+        total, unique, missing, invalid, cost = result
+
+        print("Total records:", total)
+        print("Unique records:", unique)
+        print("Duplicate records:", total - unique)
+        print("Missing records:", missing)
+        print("Invalid records:", invalid)
+        print("Total Azure billing cost:", cost)
+
+        if total == 1000000 and total == unique and missing == 0 and invalid == 0:
+            print("Azure data quality validation passed!")
+            return True
+
+        print("Azure data quality validation failed.")
+        return False
+
+    finally:
+        connection.close()
+
+
 if __name__ == "__main__":
     if "--large" in sys.argv:
         generate_large_azure_dataset()
+        validate_azure_data_quality()
     else:
         print("Azure Billing Dataset Columns:")
         for column in AZURE_COLUMNS:
@@ -114,3 +176,4 @@ if __name__ == "__main__":
 
         generate_azure_data()
         convert_azure_to_parquet()
+        
