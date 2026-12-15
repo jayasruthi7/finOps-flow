@@ -1,3 +1,4 @@
+import duckdb
 import sys
 import pyarrow.csv as arrow_csv
 import pyarrow.parquet as pq
@@ -110,3 +111,61 @@ def generate_large_aws_dataset(num_records=1000000):
 if __name__ == "__main__":
     if "--large" in sys.argv:
         generate_large_aws_dataset()
+def validate_aws_data_quality():
+
+    parquet_path = Path("data/parquet/aws_cur.parquet")
+
+    if not parquet_path.exists():
+        print("AWS Parquet dataset not found.")
+        return False
+
+    connection = duckdb.connect()
+
+    try:
+        print("\nStarting AWS data quality validation...")
+
+        result = connection.execute("""
+            SELECT
+                COUNT(*) AS total_records,
+                COUNT(DISTINCT "identity/LineItemId")
+                    AS unique_records,
+                COUNT(*) FILTER (
+                    WHERE "identity/LineItemId" IS NULL
+                    OR "lineItem/UsageAccountId" IS NULL
+                    OR "lineItem/UsageStartDate" IS NULL
+                    OR "lineItem/ProductCode" IS NULL
+                    OR "lineItem/UsageType" IS NULL
+                    OR "lineItem/UsageAmount" IS NULL
+                    OR "lineItem/UnblendedCost" IS NULL
+                ) AS missing_records,
+                COUNT(*) FILTER (
+                    WHERE "lineItem/UnblendedCost" < 0
+                    OR "lineItem/UsageAmount" < 0
+                ) AS invalid_records,
+                ROUND(SUM("lineItem/UnblendedCost"), 2)
+                    AS total_cost
+            FROM read_parquet('data/parquet/aws_cur.parquet')
+        """).fetchone()
+
+        total, unique, missing, invalid, cost = result
+
+        print("Total records:", total)
+        print("Unique records:", unique)
+        print("Duplicate records:", total - unique)
+        print("Missing records:", missing)
+        print("Invalid records:", invalid)
+        print("Total AWS billing cost:", cost)
+
+        if total == 1000000 and total == unique and missing == 0 and invalid == 0:
+            print("AWS data quality validation passed!")
+            return True
+
+        print("AWS data quality validation failed.")
+        return False
+
+    finally:
+        connection.close()
+
+
+if __name__ == "__main__":
+    validate_aws_data_quality()
