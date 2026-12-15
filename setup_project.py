@@ -203,3 +203,42 @@ if aws_consistency and azure_consistency:
     print("\nBilling pipeline consistency checks passed!")
 else:
     print("\nBilling pipeline checks pending or unsuccessful.")
+
+
+# Week 1 - Day 5: Final pipeline readiness report
+
+def generate_pipeline_report():
+
+    print("\nFinOpsFlow - Week 1 Pipeline Report")
+    print("=" * 45)
+
+    checks = {
+        "AWS CSV validation": aws_valid,
+        "Azure CSV validation": azure_valid,
+        "AWS Parquet validation": aws_parquet_valid,
+        "Azure Parquet validation": azure_parquet_valid,
+        "AWS consistency validation": aws_consistency,
+        "Azure consistency validation": azure_consistency
+    }
+
+    passed_checks = 0
+
+    for check, status in checks.items():
+
+        if status:
+            print(f"{check}: PASSED")
+            passed_checks += 1
+        else:
+            print(f"{check}: PENDING OR FAILED")
+
+    print("\nTotal checks:", len(checks))
+    print("Passed checks:", passed_checks)
+    print("Remaining checks:", len(checks) - passed_checks)
+
+    if all(checks.values()):
+        print("Week 1 billing pipeline checks passed!")
+    else:
+        print("Full pipeline verification is pending.")
+
+
+generate_pipeline_report()
