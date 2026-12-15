@@ -1,3 +1,4 @@
+# Week 1 - Day 1: Azure billing schema
 AZURE_COLUMNS = [
     "SubscriptionId",
     "Date",
@@ -9,8 +10,50 @@ AZURE_COLUMNS = [
     "CostInBillingCurrency"
 ]
 
+# Week 1 - Day 2: Mock Azure billing data generation
+import csv
+import random
+from pathlib import Path
+from datetime import date, timedelta
+
+
+def generate_azure_data(num_records=10000):
+    random.seed(43)
+
+    output_path = Path("data/raw/azure/azure_billing.csv")
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+
+    services = ["Virtual Machines", "Storage", "SQL Database"]
+
+    with output_path.open("w", newline="") as file:
+        writer = csv.writer(file)
+        writer.writerow(AZURE_COLUMNS)
+
+        for i in range(num_records):
+            service = random.choice(services)
+            quantity = round(random.uniform(1, 100), 2)
+            cost = round(quantity * 0.15, 2)
+
+            writer.writerow([
+                "SUB-001",
+                date(2026, 12, 1) + timedelta(days=i % 10),
+                f"RESOURCE-{i + 1}",
+                "FinOps-Resources",
+                service,
+                service,
+                quantity,
+                cost
+            ])
+
+    print("Azure billing dataset generated successfully!")
+    print("Total records:", num_records)
+    print("File location:", output_path)
+
+
 if __name__ == "__main__":
     print("Azure Billing Dataset Columns:")
 
     for column in AZURE_COLUMNS:
         print(column)
+
+    generate_azure_data()
