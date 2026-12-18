@@ -49,3 +49,104 @@ def validate_aws_mapping():
 
 if __name__ == "__main__":
     validate_aws_mapping()
+
+import duckdb
+
+AWS_FOCUS_OUTPUT = Path(
+    "data/parquet/aws_focus.parquet"
+)
+
+
+def normalize_aws_billing():
+    print("\nStarting AWS FOCUS normalization...")
+
+    if not AWS_PARQUET_PATH.exists():
+        raise FileNotFoundError(
+            "AWS source dataset not found."
+        )
+
+    connection = duckdb.connect()
+
+    try:
+        connection.execute("""
+            CREATE OR REPLACE TEMP VIEW aws_focus AS
+            SELECT
+                CAST('AWS' AS VARCHAR)
+                    AS ProviderName,
+
+                CAST(NULL AS VARCHAR)
+                    AS BillingAccountId,
+
+                CAST("lineItem/UsageAccountId" AS VARCHAR)
+                    AS SubAccountId,
+
+                CAST("lineItem/UsageStartDate" AS TIMESTAMP)
+                    AS ChargePeriodStart,
+
+                CAST("lineItem/UsageStartDate" AS TIMESTAMP)
+                    + INTERVAL 1 DAY
+                    AS ChargePeriodEnd,
+
+                CAST("lineItem/ProductCode" AS VARCHAR)
+                    AS ServiceName,
+
+                CASE
+                    WHEN "lineItem/ProductCode" = 'AmazonEC2'
+                        THEN 'Compute'
+                    WHEN "lineItem/ProductCode" = 'AmazonS3'
+                        THEN 'Storage'
+                    WHEN "lineItem/ProductCode" = 'AmazonRDS'
+                        THEN 'Database'
+                    ELSE 'Other'
+                END AS ServiceCategory,
+
+                CAST(NULL AS VARCHAR)
+                    AS ResourceId,
+
+                CAST("lineItem/UsageAmount" AS DOUBLE)
+                    AS ConsumedQuantity,
+
+                CAST('USD' AS VARCHAR)
+                    AS BillingCurrency,
+
+                CAST("lineItem/UnblendedCost" AS DECIMAL(18,2))
+                    AS EffectiveCost
+
+            FROM read_parquet(
+                'data/parquet/aws_cur.parquet'
+            )
+        """)
+
+        connection.table("aws_focus").write_parquet(
+            str(AWS_FOCUS_OUTPUT)
+        )
+
+        source_count = connection.execute("""
+            SELECT COUNT(*)
+            FROM read_parquet(
+                'data/parquet/aws_cur.parquet'
+            )
+        """).fetchone()[0]
+
+        normalized_count, total_cost = connection.execute("""
+            SELECT COUNT(*), SUM(EffectiveCost)
+            FROM aws_focus
+        """).fetchone()
+
+        print("Source records:", source_count)
+        print("Normalized records:", normalized_count)
+        print("FOCUS columns:", 11)
+        print("Total effective cost:", total_cost)
+        print("Output file:", AWS_FOCUS_OUTPUT)
+
+        if source_count != normalized_count:
+            raise ValueError("Record count mismatch!")
+
+        print("AWS FOCUS normalization completed!")
+
+    finally:
+        connection.close()
+
+
+if __name__ == "__main__":
+    normalize_aws_billing()
