@@ -2,6 +2,7 @@
 # Azure to FOCUS column mapping
 
 from pathlib import Path
+import duckdb
 import pyarrow.parquet as pq
 
 AZURE_FOCUS_MAPPING = {
@@ -10,19 +11,16 @@ AZURE_FOCUS_MAPPING = {
     "ResourceId": "ResourceId",
     "ServiceName": "ServiceName",
     "Quantity": "ConsumedQuantity",
-    "CostInBillingCurrency": "EffectiveCost"
+    "CostInBillingCurrency": "EffectiveCost",
 }
 
 AZURE_PROVIDER = "Azure"
-
-AZURE_PARQUET_PATH = Path(
-    "data/parquet/azure_billing.parquet"
-)
+AZURE_PARQUET_PATH = Path("data/parquet/azure_billing.parquet")
 
 
 def validate_azure_mapping():
     print("Azure to FOCUS Column Mapping")
-    print("=" * 40)
+    print("-" * 40)
 
     for source, target in AZURE_FOCUS_MAPPING.items():
         print(f"{source} -> {target}")
@@ -51,5 +49,105 @@ def validate_azure_mapping():
     print("Azure mapping validation passed!")
 
 
+# FinOpsFlow - Week 2 Day 2
+# Azure billing normalization
+
+AZURE_FOCUS_OUTPUT = Path(
+    "data/parquet/azure_focus.parquet"
+)
+
+
+def normalize_azure_billing():
+    print("\nStarting Azure FOCUS normalization...")
+
+    if not AZURE_PARQUET_PATH.exists():
+        raise FileNotFoundError(
+            "Azure source dataset not found."
+        )
+
+    connection = duckdb.connect()
+
+    try:
+        connection.execute("""
+            CREATE OR REPLACE TEMP VIEW azure_focus AS
+            SELECT
+                CAST('Azure' AS VARCHAR)
+                    AS ProviderName,
+
+                CAST(NULL AS VARCHAR)
+                    AS BillingAccountId,
+
+                CAST(SubscriptionId AS VARCHAR)
+                    AS SubAccountId,
+
+                CAST(Date AS TIMESTAMP)
+                    AS ChargePeriodStart,
+
+                CAST(Date AS TIMESTAMP)
+                    + INTERVAL 1 DAY
+                    AS ChargePeriodEnd,
+
+                CAST(ServiceName AS VARCHAR)
+                    AS ServiceName,
+
+                CASE
+                    WHEN ServiceName = 'Virtual Machines'
+                        THEN 'Compute'
+                    WHEN ServiceName = 'Storage'
+                        THEN 'Storage'
+                    WHEN ServiceName = 'SQL Database'
+                        THEN 'Database'
+                    ELSE 'Other'
+                END AS ServiceCategory,
+
+                CAST(ResourceId AS VARCHAR)
+                    AS ResourceId,
+
+                CAST(Quantity AS DOUBLE)
+                    AS ConsumedQuantity,
+
+                CAST('USD' AS VARCHAR)
+                    AS BillingCurrency,
+
+                CAST(CostInBillingCurrency AS DECIMAL(18,2))
+                    AS EffectiveCost
+
+            FROM read_parquet(
+                'data/parquet/azure_billing.parquet'
+            )
+        """)
+
+        connection.table("azure_focus").write_parquet(
+            str(AZURE_FOCUS_OUTPUT)
+        )
+
+        source_count = connection.execute("""
+            SELECT COUNT(*)
+            FROM read_parquet(
+                'data/parquet/azure_billing.parquet'
+            )
+        """).fetchone()[0]
+
+        normalized_count, total_cost = connection.execute("""
+            SELECT COUNT(*), SUM(EffectiveCost)
+            FROM azure_focus
+        """).fetchone()
+
+        print("Source records:", source_count)
+        print("Normalized records:", normalized_count)
+        print("FOCUS columns:", 11)
+        print("Total effective cost:", total_cost)
+        print("Output file:", AZURE_FOCUS_OUTPUT)
+
+        if source_count != normalized_count:
+            raise ValueError("Record count mismatch!")
+
+        print("Azure FOCUS normalization completed!")
+
+    finally:
+        connection.close()
+
+
 if __name__ == "__main__":
     validate_azure_mapping()
+    normalize_azure_billing()
