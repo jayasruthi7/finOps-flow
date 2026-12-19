@@ -168,3 +168,124 @@ def test_focus_validation():
 
 if __name__ == "__main__":
     test_focus_validation()
+
+
+# FinOpsFlow - Week 2 Day 3
+# Unified cloud billing integration
+
+def integrate_focus_datasets(aws_path, azure_path, database_path):
+    print("\nStarting unified FOCUS integration...")
+
+    if not validate_focus_dataset(aws_path):
+        raise ValueError("AWS schema validation failed!")
+
+    if not validate_focus_dataset(azure_path):
+        raise ValueError("Azure schema validation failed!")
+
+    connection = duckdb.connect(str(database_path))
+
+    try:
+        aws_data = connection.read_parquet(str(aws_path))
+        azure_data = connection.read_parquet(str(azure_path))
+
+        aws_data.create_view("aws_normalized")
+        azure_data.create_view("azure_normalized")
+
+        connection.execute("""
+            CREATE OR REPLACE TABLE focus_billing AS
+
+            SELECT * FROM aws_normalized
+
+            UNION ALL
+
+            SELECT * FROM azure_normalized
+        """)
+
+        total_records = connection.execute("""
+            SELECT COUNT(*) FROM focus_billing
+        """).fetchone()[0]
+
+        print("\nTotal unified records:", total_records)
+
+        results = connection.execute("""
+            SELECT
+                ProviderName,
+                COUNT(*) AS total_records,
+                SUM(EffectiveCost) AS total_cost
+            FROM focus_billing
+            GROUP BY ProviderName
+            ORDER BY ProviderName
+        """).fetchall()
+
+        print("\nProvider-wise billing summary:")
+
+        for record in results:
+            print(record)
+
+        print("Unified FOCUS integration completed!")
+
+    finally:
+        connection.close()
+
+
+def test_focus_integration():
+    print("\nStarting integration test...")
+
+    with TemporaryDirectory() as temp_dir:
+
+        aws_path = Path(temp_dir) / "aws_test.parquet"
+        azure_path = Path(temp_dir) / "azure_test.parquet"
+        database_path = Path(temp_dir) / "integration.duckdb"
+
+        connection = duckdb.connect()
+
+        columns = ", ".join(
+            f'"{name}" {datatype}'
+            for name, datatype in FOCUS_SCHEMA.items()
+        )
+
+        connection.execute(
+            f"CREATE TABLE sample_billing ({columns})"
+        )
+
+        connection.execute("""
+            INSERT INTO sample_billing VALUES
+            (
+                'AWS', NULL, 'ACCOUNT-001',
+                '2026-12-01', '2026-12-02',
+                'AmazonEC2', 'Compute', NULL,
+                10.0, 'USD', 100.50
+            ),
+            (
+                'Azure', NULL, 'SUB-001',
+                '2026-12-01', '2026-12-02',
+                'Virtual Machines', 'Compute',
+                'RESOURCE-001',
+                15.0, 'USD', 150.75
+            )
+        """)
+
+        connection.sql("""
+            SELECT * FROM sample_billing
+            WHERE ProviderName = 'AWS'
+        """).write_parquet(str(aws_path))
+
+        connection.sql("""
+            SELECT * FROM sample_billing
+            WHERE ProviderName = 'Azure'
+        """).write_parquet(str(azure_path))
+
+        connection.close()
+
+        integrate_focus_datasets(
+            aws_path,
+            azure_path,
+            database_path
+        )
+
+        print("FOCUS integration test completed!")
+
+
+if __name__ == "__main__":
+    test_focus_integration()
+
