@@ -148,6 +148,92 @@ def normalize_azure_billing():
         connection.close()
 
 
+# FinOpsFlow - Week 2 Day 3
+# Azure cost reconciliation and quality audit
+
+def audit_azure_normalization():
+    print("\nStarting Azure normalization audit...")
+
+    if not AZURE_FOCUS_OUTPUT.exists():
+        raise FileNotFoundError(
+            "Normalized Azure dataset not found."
+        )
+
+    connection = duckdb.connect()
+
+    try:
+        source_count, source_cost = connection.execute("""
+            SELECT
+                COUNT(*),
+                SUM(CAST(
+                    CostInBillingCurrency
+                    AS DECIMAL(18,2)
+                ))
+            FROM read_parquet(
+                'data/parquet/azure_billing.parquet'
+            )
+        """).fetchone()
+
+        result = connection.execute("""
+            SELECT
+                COUNT(*),
+                SUM(EffectiveCost),
+
+                COUNT(*) FILTER (
+                    WHERE EffectiveCost IS NULL
+                ),
+
+                COUNT(*) FILTER (
+                    WHERE ProviderName IS DISTINCT FROM 'Azure'
+                ),
+
+                COUNT(*) FILTER (
+                    WHERE ChargePeriodStart IS NULL
+                    OR ChargePeriodEnd IS NULL
+                    OR ChargePeriodEnd <= ChargePeriodStart
+                )
+
+            FROM read_parquet(
+                'data/parquet/azure_focus.parquet'
+            )
+        """).fetchone()
+
+        normalized_count = result[0]
+        normalized_cost = result[1]
+        missing_costs = result[2]
+        invalid_providers = result[3]
+        invalid_periods = result[4]
+
+        cost_difference = source_cost - normalized_cost
+
+        print("Source records:", source_count)
+        print("Normalized records:", normalized_count)
+        print("Source billing cost:", source_cost)
+        print("Normalized effective cost:", normalized_cost)
+        print("Cost difference:", cost_difference)
+        print("Missing costs:", missing_costs)
+        print("Invalid providers:", invalid_providers)
+        print("Invalid charge periods:", invalid_periods)
+
+        if (
+            source_count > 0
+            and source_count == normalized_count
+            and cost_difference == 0
+            and missing_costs == 0
+            and invalid_providers == 0
+            and invalid_periods == 0
+        ):
+            print("Azure normalization audit passed!")
+        else:
+            raise ValueError(
+                "Azure normalization audit failed!"
+            )
+
+    finally:
+        connection.close()
+
+
 if __name__ == "__main__":
     validate_azure_mapping()
     normalize_azure_billing()
+    audit_azure_normalization()
