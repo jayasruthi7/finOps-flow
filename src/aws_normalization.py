@@ -235,3 +235,91 @@ def audit_aws_normalization():
 
 if __name__ == "__main__":
     audit_aws_normalization()
+
+def validate_aws_service_categories():
+    print("\nStarting AWS service validation...")
+
+    connection = duckdb.connect()
+
+    try:
+        results = connection.execute("""
+            SELECT
+                ServiceName,
+                ServiceCategory,
+                COUNT(*) AS total_records,
+                SUM(EffectiveCost) AS total_cost
+
+            FROM read_parquet(
+                'data/parquet/aws_focus.parquet'
+            )
+
+            GROUP BY ServiceName, ServiceCategory
+            ORDER BY ServiceName
+        """).fetchall()
+
+        print("\nAWS service category summary:")
+
+        for record in results:
+            print(record)
+
+        invalid_categories = connection.execute("""
+            SELECT COUNT(*)
+            FROM read_parquet(
+                'data/parquet/aws_focus.parquet'
+            )
+            WHERE ServiceCategory IS DISTINCT FROM
+                CASE
+                    WHEN ServiceName = 'AmazonEC2'
+                        THEN 'Compute'
+                    WHEN ServiceName = 'AmazonS3'
+                        THEN 'Storage'
+                    WHEN ServiceName = 'AmazonRDS'
+                        THEN 'Database'
+                    ELSE 'Other'
+                END
+        """).fetchone()[0]
+
+        missing_accounts = connection.execute("""
+            SELECT COUNT(*)
+            FROM read_parquet(
+                'data/parquet/aws_focus.parquet'
+            )
+            WHERE SubAccountId IS NULL
+            OR TRIM(SubAccountId) = ''
+        """).fetchone()[0]
+
+        invalid_currency = connection.execute("""
+            SELECT COUNT(*)
+            FROM read_parquet(
+                'data/parquet/aws_focus.parquet'
+            )
+            WHERE BillingCurrency
+                IS DISTINCT FROM 'USD'
+        """).fetchone()[0]
+
+        print("\nInvalid service categories:",
+              invalid_categories)
+
+        print("Missing subaccount IDs:",
+              missing_accounts)
+
+        print("Invalid currency records:",
+              invalid_currency)
+
+        if (
+            invalid_categories == 0
+            and missing_accounts == 0
+            and invalid_currency == 0
+        ):
+            print("AWS service validation passed!")
+        else:
+            raise ValueError(
+                "AWS service validation failed!"
+            )
+
+    finally:
+        connection.close()
+
+
+if __name__ == "__main__":
+    validate_aws_service_categories()
