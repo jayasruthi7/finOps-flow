@@ -289,3 +289,147 @@ def test_focus_integration():
 if __name__ == "__main__":
     test_focus_integration()
 
+
+# FinOpsFlow - Week 2 Day 4
+# Unified cloud cost aggregation
+
+def aggregate_focus_costs(database_path):
+    print("\nStarting FOCUS cost aggregation...")
+
+    connection = duckdb.connect(str(database_path))
+
+    try:
+        queries = {
+            "Daily cloud cost": """
+                SELECT
+                    CAST(ChargePeriodStart AS DATE)
+                        AS billing_date,
+                    BillingCurrency,
+                    SUM(EffectiveCost) AS total_cost
+                FROM focus_billing
+                GROUP BY billing_date, BillingCurrency
+                ORDER BY billing_date, BillingCurrency
+            """,
+
+            "Account-wise cloud cost": """
+                SELECT
+                    ProviderName,
+                    SubAccountId,
+                    BillingCurrency,
+                    SUM(EffectiveCost) AS total_cost
+                FROM focus_billing
+                GROUP BY ProviderName,
+                         SubAccountId,
+                         BillingCurrency
+                ORDER BY ProviderName, SubAccountId
+            """,
+
+            "Service category-wise cloud cost": """
+                SELECT
+                    ServiceCategory,
+                    BillingCurrency,
+                    COUNT(*) AS total_records,
+                    SUM(EffectiveCost) AS total_cost
+                FROM focus_billing
+                GROUP BY ServiceCategory,
+                         BillingCurrency
+                ORDER BY ServiceCategory
+            """
+        }
+
+        for heading, query in queries.items():
+            print("\n" + heading + ":")
+
+            results = connection.execute(
+                query
+            ).fetchall()
+
+            for record in results:
+                print(record)
+
+        totals = connection.execute("""
+            SELECT
+                BillingCurrency,
+                SUM(EffectiveCost)
+            FROM focus_billing
+            GROUP BY BillingCurrency
+            ORDER BY BillingCurrency
+        """).fetchall()
+
+        print("\nTotal unified billing cost:")
+
+        for record in totals:
+            print(record)
+
+        print("FOCUS cost aggregation completed!")
+
+        return totals
+
+    finally:
+        connection.close()
+
+
+def test_focus_aggregation():
+    print("\nStarting aggregation test...")
+
+    with TemporaryDirectory() as temp_dir:
+
+        database_path = (
+            Path(temp_dir) / "aggregation.duckdb"
+        )
+
+        connection = duckdb.connect(
+            str(database_path)
+        )
+
+        columns = ", ".join(
+            f'"{name}" {datatype}'
+            for name, datatype in FOCUS_SCHEMA.items()
+        )
+
+        connection.execute(
+            f"CREATE TABLE focus_billing ({columns})"
+        )
+
+        connection.execute("""
+            INSERT INTO focus_billing VALUES
+            (
+                'AWS', NULL, 'ACCOUNT-001',
+                '2026-12-01', '2026-12-02',
+                'AmazonEC2', 'Compute', NULL,
+                10.0, 'USD', 100.50
+            ),
+            (
+                'Azure', NULL, 'SUB-001',
+                '2026-12-01', '2026-12-02',
+                'Virtual Machines', 'Compute',
+                'RESOURCE-001',
+                15.0, 'USD', 150.75
+            ),
+            (
+                'AWS', NULL, 'ACCOUNT-001',
+                '2026-12-02', '2026-12-03',
+                'AmazonS3', 'Storage', NULL,
+                5.0, 'USD', 50.00
+            )
+        """)
+
+        connection.close()
+
+        totals = aggregate_focus_costs(
+            database_path
+        )
+
+        from decimal import Decimal
+
+        if totals != [("USD", Decimal("301.25"))]:
+            raise ValueError(
+                "Aggregation test failed!"
+            )
+
+        print("FOCUS aggregation test passed!")
+
+
+if __name__ == "__main__":
+    test_focus_aggregation()
+
