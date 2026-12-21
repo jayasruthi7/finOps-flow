@@ -323,3 +323,108 @@ def validate_aws_service_categories():
 
 if __name__ == "__main__":
     validate_aws_service_categories()
+
+def final_aws_normalization_audit():
+    print("\nStarting final AWS normalization audit...")
+
+    connection = duckdb.connect()
+
+    try:
+        expected_columns = [
+            "ProviderName",
+            "BillingAccountId",
+            "SubAccountId",
+            "ChargePeriodStart",
+            "ChargePeriodEnd",
+            "ServiceName",
+            "ServiceCategory",
+            "ResourceId",
+            "ConsumedQuantity",
+            "BillingCurrency",
+            "EffectiveCost"
+        ]
+
+        schema = connection.execute("""
+            DESCRIBE SELECT *
+            FROM read_parquet(
+                'data/parquet/aws_focus.parquet'
+            )
+        """).fetchall()
+
+        actual_columns = [
+            column[0] for column in schema
+        ]
+
+        print("\nAWS normalized schema:")
+
+        for column in schema:
+            print(column[0], "-", column[1])
+
+        if actual_columns != expected_columns:
+            raise ValueError("AWS schema mismatch!")
+
+        print("\nSchema columns:", len(actual_columns))
+
+        records, invalid_records, total_cost = (
+            connection.execute("""
+                SELECT
+                    COUNT(*),
+
+                    COUNT(*) FILTER (
+                        WHERE ServiceCategory
+                            IS DISTINCT FROM 'Compute'
+                        OR EffectiveCost IS NULL
+                        OR BillingCurrency
+                            IS DISTINCT FROM 'USD'
+                    ),
+
+                    SUM(EffectiveCost)
+
+                FROM read_parquet(
+                    'data/parquet/aws_focus.parquet'
+                )
+
+                WHERE ServiceName = 'AmazonEC2'
+            """).fetchone()
+        )
+
+        print("\nAWS EC2 normalization summary:")
+        print("EC2 records:", records)
+        print("Invalid EC2 records:", invalid_records)
+        print("EC2 effective cost:", total_cost)
+
+        if records == 0 or invalid_records != 0:
+            raise ValueError("AWS EC2 audit failed!")
+
+        sample = connection.execute("""
+            SELECT
+                ProviderName,
+                ServiceName,
+                ServiceCategory,
+                BillingCurrency,
+                EffectiveCost
+
+            FROM read_parquet(
+                'data/parquet/aws_focus.parquet'
+            )
+
+            WHERE ServiceName = 'AmazonEC2'
+
+            LIMIT 5
+        """).fetchall()
+
+        print("\nNormalized EC2 sample records:")
+
+        for row in sample:
+            print(row)
+
+        print("AWS schema validation passed!")
+        print("AWS EC2 normalization audit passed!")
+        print("AWS Week 2 tasks completed!")
+
+    finally:
+        connection.close()
+
+
+if __name__ == "__main__":
+    final_aws_normalization_audit()
