@@ -433,3 +433,113 @@ def test_focus_aggregation():
 if __name__ == "__main__":
     test_focus_aggregation()
 
+
+# FinOpsFlow - Week 2 Day 5
+# Large-scale DuckDB performance benchmark
+
+from time import perf_counter
+
+
+def benchmark_focus_performance():
+    print("\nStarting FOCUS performance benchmark...")
+
+    connection = duckdb.connect()
+
+    try:
+        connection.execute("SET threads = 4")
+        connection.execute("SET memory_limit = '4GB'")
+
+        total_rows = 10_000_000
+
+        print("Generating synthetic billing records...")
+
+        start = perf_counter()
+
+        connection.execute(f"""
+            CREATE TABLE benchmark_billing AS
+            SELECT
+                CASE
+                    WHEN i % 2 = 0 THEN 'AWS'
+                    ELSE 'Azure'
+                END AS ProviderName,
+
+                DATE '2026-01-01'
+                    + CAST(i % 365 AS INTEGER)
+                    AS ChargePeriodStart,
+
+                CAST(
+                    (i % 1000 + 1) / 100.0
+                    AS DECIMAL(18,2)
+                ) AS EffectiveCost
+
+            FROM range({total_rows}) AS t(i)
+        """)
+
+        generation_time = perf_counter() - start
+
+        record_count = connection.execute("""
+            SELECT COUNT(*)
+            FROM benchmark_billing
+        """).fetchone()[0]
+
+        print("Total records:", record_count)
+        print(
+            "Data generation time:",
+            round(generation_time, 4),
+            "seconds"
+        )
+
+        query = """
+            SELECT
+                DATE_TRUNC(
+                    'month', ChargePeriodStart
+                ) AS billing_month,
+
+                SUM(EffectiveCost) AS total_cost
+
+            FROM benchmark_billing
+
+            GROUP BY billing_month
+            ORDER BY billing_month
+        """
+
+        start = perf_counter()
+
+        results = connection.execute(
+            query
+        ).fetchall()
+
+        query_time = perf_counter() - start
+
+        print("\nMonthly cloud cost summary:")
+
+        for record in results:
+            print(record)
+
+        print("\nMonthly groups:", len(results))
+
+        print(
+            "Aggregation query time:",
+            round(query_time, 4),
+            "seconds"
+        )
+
+        if record_count != total_rows:
+            raise ValueError("Record count mismatch!")
+
+        if len(results) != 12:
+            raise ValueError("Monthly aggregation failed!")
+
+        if query_time < 1:
+            print("Performance target achieved!")
+        else:
+            print("Performance target requires optimization.")
+
+        print("FOCUS performance benchmark completed!")
+
+    finally:
+        connection.close()
+
+
+if __name__ == "__main__":
+    benchmark_focus_performance()
