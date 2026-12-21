@@ -237,3 +237,86 @@ if __name__ == "__main__":
     validate_azure_mapping()
     normalize_azure_billing()
     audit_azure_normalization()
+    
+import duckdb
+
+
+def validate_azure_service_categories(
+    parquet_path: str = "data/parquet/azure_focus.parquet",
+) -> None:
+    print("\nStarting Azure service validation...")
+
+    connection = duckdb.connect()
+
+    try:
+        results = connection.execute(
+            """
+            SELECT
+                ServiceName,
+                ServiceCategory,
+                COUNT(*) AS total_records,
+                SUM(EffectiveCost) AS total_cost
+            FROM read_parquet(?)
+            GROUP BY ServiceName, ServiceCategory
+            ORDER BY ServiceName
+            """,
+            [parquet_path],
+        ).fetchall()
+
+        print("\nAzure service category summary:")
+        for record in results:
+            print(record)
+
+        invalid_categories = connection.execute(
+            """
+            SELECT COUNT(*)
+            FROM read_parquet(?)
+            WHERE ServiceCategory IS DISTINCT FROM
+                CASE
+                    WHEN ServiceName = 'Virtual Machines' THEN 'Compute'
+                    WHEN ServiceName = 'Storage' THEN 'Storage'
+                    WHEN ServiceName = 'SQL Database' THEN 'Database'
+                    ELSE 'Other'
+                END
+            """,
+            [parquet_path],
+        ).fetchone()[0]
+
+        missing_accounts = connection.execute(
+            """
+            SELECT COUNT(*)
+            FROM read_parquet(?)
+            WHERE SubAccountId IS NULL
+               OR TRIM(SubAccountId) = ''
+            """,
+            [parquet_path],
+        ).fetchone()[0]
+
+        invalid_currency = connection.execute(
+            """
+            SELECT COUNT(*)
+            FROM read_parquet(?)
+            WHERE BillingCurrency IS DISTINCT FROM 'USD'
+            """,
+            [parquet_path],
+        ).fetchone()[0]
+
+        print("\nInvalid service categories:", invalid_categories)
+        print("Missing subaccount IDs:", missing_accounts)
+        print("Invalid currency records:", invalid_currency)
+
+        if (
+            invalid_categories == 0
+            and missing_accounts == 0
+            and invalid_currency == 0
+        ):
+            print("Azure service validation passed!")
+        else:
+            raise ValueError("Azure service validation failed!")
+
+    finally:
+        connection.close()
+
+
+if __name__ == "__main__":
+    validate_azure_service_categories()    
