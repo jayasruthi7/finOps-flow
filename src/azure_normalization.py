@@ -320,3 +320,113 @@ def validate_azure_service_categories(
 
 if __name__ == "__main__":
     validate_azure_service_categories()    
+
+# FinOpsFlow - Week 2 Day 5
+# Final Azure normalization audit
+
+def final_azure_normalization_audit():
+    print("\nStarting final Azure normalization audit...")
+
+    connection = duckdb.connect()
+
+    try:
+        expected_columns = [
+            "ProviderName",
+            "BillingAccountId",
+            "SubAccountId",
+            "ChargePeriodStart",
+            "ChargePeriodEnd",
+            "ServiceName",
+            "ServiceCategory",
+            "ResourceId",
+            "ConsumedQuantity",
+            "BillingCurrency",
+            "EffectiveCost"
+        ]
+
+        schema = connection.execute("""
+            DESCRIBE SELECT *
+            FROM read_parquet(
+                'data/parquet/azure_focus.parquet'
+            )
+        """).fetchall()
+
+        actual_columns = [
+            column[0] for column in schema
+        ]
+
+        print("\nAzure normalized schema:")
+
+        for column in schema:
+            print(column[0], "-", column[1])
+
+        if actual_columns != expected_columns:
+            raise ValueError("Azure schema mismatch!")
+
+        print("\nSchema columns:", len(actual_columns))
+
+        records, invalid_records, total_cost = (
+            connection.execute("""
+                SELECT
+                    COUNT(*),
+
+                    COUNT(*) FILTER (
+                        WHERE ServiceCategory
+                            IS DISTINCT FROM 'Compute'
+                        OR EffectiveCost IS NULL
+                        OR BillingCurrency
+                            IS DISTINCT FROM 'USD'
+                    ),
+
+                    SUM(EffectiveCost)
+
+                FROM read_parquet(
+                    'data/parquet/azure_focus.parquet'
+                )
+
+                WHERE ServiceName = 'Virtual Machines'
+            """).fetchone()
+        )
+
+        print("\nAzure VM normalization summary:")
+        print("VM records:", records)
+        print("Invalid VM records:", invalid_records)
+        print("VM effective cost:", total_cost)
+
+        if records == 0 or invalid_records != 0:
+            raise ValueError("Azure VM audit failed!")
+
+        sample = connection.execute("""
+            SELECT
+                ProviderName,
+                ServiceName,
+                ServiceCategory,
+                BillingCurrency,
+                EffectiveCost
+
+            FROM read_parquet(
+                'data/parquet/azure_focus.parquet'
+            )
+
+            WHERE ServiceName = 'Virtual Machines'
+
+            LIMIT 5
+        """).fetchall()
+
+        print("\nNormalized VM sample records:")
+
+        for row in sample:
+            print(row)
+
+        print("Azure schema validation passed!")
+        print("Azure VM normalization audit passed!")
+        print("Azure Week 2 tasks completed!")
+
+    finally:
+        connection.close()
+
+
+if __name__ == "__main__":
+    final_azure_normalization_audit()
+
+    
