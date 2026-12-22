@@ -2,36 +2,44 @@
 
 ## 1. Project Overview
 
-- **Project Name:** FinOpsFlow – Cloud Cost Intelligence & Unit Economics Engine
-- **Domain:** FinOps and Cloud Cost Analytics
-- **Organization:** Infotact Solutions
-- **Development Phase:** Week 2
-- **Development Period:** 17 December – 24 December 2026
-- **Team Size:** 4 Members
+| Parameter | Details |
+|---|---|
+| Project Name | FinOpsFlow – Cloud Cost Intelligence & Unit Economics Engine |
+| Project Number | Project 2 |
+| Domain | FinOps and Cloud Cost Analytics |
+| Organization | Infotact Solutions |
+| Development Phase | Week 2 |
+| Development Period | 17 December – 24 December 2026 |
+| Team Leader | Diddi Jaya Sruthi |
+| Team Size | 4 Members |
+| Report Date | 22 December 2026 |
+| Development Status | Completed |
+| Implemented Module Testing | Passed |
 
 ## 2. Week 2 Objectives
 
-The primary objective of Week 2 was to standardize AWS and Azure billing datasets using a common FOCUS-based schema and implement an efficient data transformation pipeline using DuckDB and dbt.
+The primary objective of Week 2 was to standardize AWS and Azure billing datasets using a common FOCUS-inspired schema and implement an efficient analytical transformation pipeline using DuckDB and dbt.
 
 The major objectives included:
 
-- Implementing AWS and Azure billing normalization.
-- Establishing a unified billing schema.
-- Validating data consistency and cost accuracy.
-- Integrating normalized billing datasets into DuckDB.
-- Implementing daily and monthly cost aggregation models.
-- Developing automated data quality and reconciliation tests.
-- Implementing a large-scale performance benchmark.
+- Implement AWS and Azure billing normalization.
+- Establish a unified cloud billing schema.
+- Validate schema consistency and financial accuracy.
+- Integrate normalized datasets into DuckDB.
+- Implement daily, account-wise and service-wise cost aggregation.
+- Develop daily and monthly dbt transformation models.
+- Implement automated data quality and reconciliation tests.
+- Evaluate analytical performance using a large-scale synthetic benchmark.
 
 ## 3. Technologies Used
 
 | Technology | Purpose |
 |---|---|
 | Python | Data processing and normalization |
-| DuckDB | Analytical database and SQL execution |
+| DuckDB | High-performance analytical database |
 | Apache Arrow / PyArrow | Parquet data handling |
 | Parquet | Columnar data storage |
-| dbt Core | Data transformation and testing |
+| dbt Core | Data transformation and automated testing |
 | SQL | Cost aggregation and reconciliation |
 | Git | Version control |
 | GitHub | Team collaboration and branch integration |
@@ -39,7 +47,7 @@ The major objectives included:
 
 ## 4. Team Contributions
 
-### Member 1 – Sruthi
+### Member 1 – Diddi Jaya Sruthi
 
 **Module: Unified FOCUS Integration and Performance Optimization**
 
@@ -47,9 +55,9 @@ The major objectives included:
 |---|---|
 | Day 1 | Defined the common FOCUS billing schema and initialized the DuckDB table |
 | Day 2 | Implemented dataset schema and cost validation |
-| Day 3 | Integrated normalized AWS and Azure billing datasets |
+| Day 3 | Implemented unified AWS and Azure billing integration |
 | Day 4 | Implemented daily, account-wise and service-wise cost aggregation |
-| Day 5 | Implemented a 10-million-record performance benchmark |
+| Day 5 | Implemented a 10-million-record synthetic performance benchmark |
 
 ### Member 2 – Zaki
 
@@ -59,9 +67,9 @@ The major objectives included:
 |---|---|
 | Day 1 | Defined AWS-to-FOCUS billing column mappings |
 | Day 2 | Implemented AWS billing normalization |
-| Day 3 | Implemented cost reconciliation and normalization audits |
-| Day 4 | Implemented service category, account identifier and currency validation |
-| Day 5 | Implemented the final AWS EC2 normalization audit |
+| Day 3 | Implemented AWS cost reconciliation and normalization audits |
+| Day 4 | Validated service categories, account identifiers and billing currency |
+| Day 5 | Completed the final AWS EC2 normalization audit |
 
 ### Member 3 – Gurusai
 
@@ -71,9 +79,9 @@ The major objectives included:
 |---|---|
 | Day 1 | Defined Azure-to-FOCUS billing column mappings |
 | Day 2 | Implemented Azure billing normalization |
-| Day 3 | Implemented cost reconciliation and normalization audits |
-| Day 4 | Implemented service category, account identifier and currency validation |
-| Day 5 | Implemented the final Azure Virtual Machine normalization audit |
+| Day 3 | Implemented Azure cost reconciliation and normalization audits |
+| Day 4 | Validated service categories, account identifiers and billing currency |
+| Day 5 | Completed the final Azure Virtual Machine normalization audit |
 
 ### Member 4 – Tanu Rana
 
@@ -85,44 +93,47 @@ The major objectives included:
 | Day 2 | Implemented daily account-wise and service-wise cost aggregation |
 | Day 3 | Implemented monthly cloud cost aggregation |
 | Day 4 | Implemented automated cloud cost reconciliation tests |
-| Day 5 | Implemented schema validation and final model quality tests |
+| Day 5 | Completed schema validation and final model quality tests |
 
 ## 5. System Workflow
 
 ```text
-AWS Billing Data       Azure Billing Data
-        |                       |
-        v                       v
-AWS Normalization      Azure Normalization
-        |                       |
-        v                       v
-aws_focus.parquet      azure_focus.parquet
-        |                       |
-        +-----------+-----------+
-                    |
-                    v
-          Unified FOCUS Schema
-                    |
-                    v
-             DuckDB Database
-                    |
-                    v
-          dbt Transformation
-                    |
-          +---------+---------+
-          |                   |
-          v                   v
+AWS Billing Data          Azure Billing Data
+        |                         |
+        v                         v
+AWS Normalization        Azure Normalization
+        |                         |
+        v                         v
+aws_focus.parquet        azure_focus.parquet
+        |                         |
+        +------------+------------+
+                     |
+                     v
+           Unified FOCUS Schema
+                     |
+                     v
+              DuckDB Database
+                     |
+                     v
+             dbt Transformation
+                     |
+           +---------+---------+
+           |                   |
+           v                   v
     Daily Cost Model    Monthly Cost Model
-          |                   |
-          +---------+---------+
-                    |
-                    v
-        Data Quality and Validation
+           |                   |
+           +---------+---------+
+                     |
+                     v
+         Data Quality Validation
+                     |
+                     v
+          Financial Reconciliation
 ```
 
 ## 6. Unified FOCUS Billing Schema
 
-The project implements a common 11-column, FOCUS-inspired billing schema to standardize mock cloud billing datasets.
+The project implements a common 11-column FOCUS-inspired billing schema to standardize mock cloud billing datasets.
 
 | Column | Data Type |
 |---|---|
@@ -138,11 +149,44 @@ The project implements a common 11-column, FOCUS-inspired billing schema to stan
 | BillingCurrency | VARCHAR |
 | EffectiveCost | DECIMAL(18,2) |
 
-The schema enables consistent cost analysis across multiple cloud providers.
+This schema enables consistent cross-cloud billing analysis and precise financial aggregation.
 
-## 7. Billing Data Integration Results
+## 7. AWS and Azure Normalization Results
 
-The normalized AWS and Azure datasets were successfully integrated into the DuckDB database.
+Provider-specific billing fields were mapped into a common standardized structure.
+
+| Standardized Field | AWS Source Field | Azure Source Field |
+|---|---|---|
+| SubAccountId | lineItem/UsageAccountId | SubscriptionId |
+| ChargePeriodStart | lineItem/UsageStartDate | Date |
+| ServiceName | lineItem/ProductCode | ServiceName |
+| ConsumedQuantity | lineItem/UsageAmount | Quantity |
+| EffectiveCost | lineItem/UnblendedCost | CostInBillingCurrency |
+
+### Service Category Mapping
+
+| Service Category | AWS Service | Azure Service |
+|---|---|---|
+| Compute | Amazon EC2 | Virtual Machines |
+| Storage | Amazon S3 | Storage |
+| Database | Amazon RDS | SQL Database |
+
+### Normalization Audit Results
+
+| Validation | Status |
+|---|---|
+| AWS schema validation | Passed |
+| AWS EC2 normalization audit | Passed |
+| Azure schema validation | Passed |
+| Azure Virtual Machine normalization audit | Passed |
+| AWS Week 2 module execution | Completed |
+| Azure Week 2 module execution | Completed |
+
+Both provider normalization modules completed successfully.
+
+## 8. Unified Billing Integration Results
+
+The normalized AWS and Azure billing datasets were integrated into the `focus_billing` table within DuckDB.
 
 | Cloud Provider | Total Records | Total Effective Cost (USD) |
 |---|---:|---:|
@@ -150,9 +194,9 @@ The normalized AWS and Azure datasets were successfully integrated into the Duck
 | Azure | 1,000,000 | 7,573,345.03 |
 | **Total** | **2,000,000** | **13,629,321.62** |
 
-All financial values represent simulated cloud billing expenditure generated for project development and testing.
+All financial values represent simulated cloud expenditure generated for development and testing purposes.
 
-## 8. Daily Cloud Cost Analysis
+## 9. Daily Cloud Cost Analysis
 
 | Billing Date | Total Cost (USD) |
 |---|---:|
@@ -168,14 +212,15 @@ All financial values represent simulated cloud billing expenditure generated for
 | 2026-12-10 | 1,359,744.17 |
 | **Total** | **13,629,321.62** |
 
-## 9. Account-Wise Cost Analysis
+## 10. Account-Wise Cloud Cost Analysis
 
 | Provider | Account Identifier | Total Cost (USD) |
 |---|---|---:|
 | AWS | 123456789012 | 6,055,976.59 |
 | Azure | SUB-001 | 7,573,345.03 |
+| **Total** | | **13,629,321.62** |
 
-## 10. Service Category-Wise Cost Analysis
+## 11. Service Category-Wise Cloud Cost Analysis
 
 | Service Category | Total Records | Total Cost (USD) |
 |---|---:|---:|
@@ -184,17 +229,19 @@ All financial values represent simulated cloud billing expenditure generated for
 | Storage | 667,223 | 4,547,382.63 |
 | **Total** | **2,000,000** | **13,629,321.62** |
 
-## 11. dbt Data Transformation
+## 12. dbt Data Transformation
 
 The dbt project was successfully configured and connected to the DuckDB database.
 
 ### Environment Configuration
 
-- dbt Core: 1.12.8
-- dbt DuckDB Adapter: 1.12.0
-- Python: 3.13.17
-- Database: finopsflow.duckdb
-- Schema: main
+| Parameter | Value |
+|---|---|
+| dbt Core | 1.12.8 |
+| dbt DuckDB Adapter | 1.12.0 |
+| Python | 3.13.17 |
+| Database | finopsflow.duckdb |
+| Schema | main |
 
 ### Model Execution Results
 
@@ -206,47 +253,109 @@ The dbt project was successfully configured and connected to the DuckDB database
 
 ### Execution Summary
 
-- Total models: 3
-- Successful models: 3
-- Execution errors: 0
-- Skipped models: 0
-- Total model creation time: 0.27 seconds
+```text
+PASS=3
+WARN=0
+ERROR=0
+SKIP=0
+TOTAL=3
+```
 
-The reported execution time represents SQL view creation and does not represent the full analytical query execution time.
+Total model creation time: **0.27 seconds**.
 
-## 12. Monthly Cost Reconciliation
+The reported execution time represents SQL view creation rather than full analytical query execution.
 
-The monthly dbt model was validated against the unified billing dataset.
+## 13. Automated dbt Quality Testing
 
-| Provider | Unified Cost (USD) | Monthly Model Cost (USD) | Difference |
+All 19 automated dbt data quality tests were executed successfully using the unified billing dataset.
+
+### Test Execution Summary
+
+```text
+Done. PASS=19 WARN=0 ERROR=0 SKIP=0 NO-OP=0 REUSED=0 TOTAL=19
+```
+
+| Metric | Result |
+|---|---:|
+| Total Tests | 19 |
+| Passed Tests | 19 |
+| Failed Tests | 0 |
+| Skipped Tests | 0 |
+| Test Warnings | 0 |
+| Test Pass Rate | 100% |
+
+The successful execution confirms that the implemented data quality and reconciliation tests passed.
+
+A separate dbt deprecation notice concerning generic test argument syntax was observed during model parsing. It did not prevent successful execution.
+
+## 14. Final Financial Reconciliation
+
+The unified billing dataset was compared against both daily and monthly dbt transformation models.
+
+| Dataset | Total Records | Total Effective Cost (USD) |
+|---|---:|---:|
+| Unified Billing Table | 2,000,000 | 13,629,321.62 |
+| Daily dbt Model | 2,000,000 | 13,629,321.62 |
+| Monthly dbt Model | 2,000,000 | 13,629,321.62 |
+
+### Provider-Wise Monthly Reconciliation
+
+| Provider | Unified Cost (USD) | Monthly Cost (USD) | Difference |
 |---|---:|---:|---:|
 | AWS | 6,055,976.59 | 6,055,976.59 | 0.00 |
 | Azure | 7,573,345.03 | 7,573,345.03 | 0.00 |
 | **Total** | **13,629,321.62** | **13,629,321.62** | **0.00** |
 
-The monthly model successfully preserved all 2 million billing records without any observed cost discrepancy.
+### Verified Terminal Output
 
-## 13. Performance Benchmark
+```text
+Daily: [(2000000, Decimal('13629321.62'))]
+Monthly: [(2000000, Decimal('13629321.62'))]
+```
 
-A synthetic performance benchmark was implemented to evaluate the scalability of the analytical engine.
+The transformation pipeline preserved all 2 million billing records and the complete billing cost without any observed discrepancy.
 
-| Parameter | Description |
+## 15. Performance Benchmark
+
+A synthetic performance benchmark was implemented to evaluate the scalability of the DuckDB analytical engine.
+
+| Parameter | Result |
 |---|---|
 | Database Engine | DuckDB |
-| Benchmark Dataset | 10,000,000 synthetic records |
-| Operation | Monthly cost aggregation |
+| Designed Benchmark Dataset | 10,000,000 synthetic records |
+| Benchmark Operation | Monthly cost aggregation |
+| Monthly Groups | 12 |
 | Target Query Time | Less than 1 second |
-| Implementation Status | Completed |
-| Measured Execution Time | Pending verification |
+| Actual Query Time | 0.0676 seconds |
+| Query Latency | 67.6 milliseconds |
+| Time Below Target | 93.24% |
+| Performance Target | Achieved |
 
-The benchmark dataset is separate from the 2-million-record integrated billing dataset.
+### Verified Benchmark Output
 
-## 14. Testing and Validation Status
+```text
+Monthly groups: 12
+Aggregation query time: 0.0676 seconds
+Performance target achieved!
+FOCUS performance benchmark completed!
+```
 
-| Test | Status |
+The measured query execution time successfully meets the sub-second performance target using DuckDB.
+
+The benchmark is designed for 10 million synthetic records. The supplied final benchmark output confirms the execution time and monthly groups but does not independently display the generated record count.
+
+The synthetic benchmark dataset is separate from the 2-million-record integrated billing dataset.
+
+## 16. Final Testing and Validation Status
+
+| Test | Final Status |
 |---|---|
 | AWS normalized Parquet generation | Passed |
 | Azure normalized Parquet generation | Passed |
+| AWS schema validation | Passed |
+| Azure schema validation | Passed |
+| AWS EC2 normalization audit | Passed |
+| Azure VM normalization audit | Passed |
 | Unified billing integration | Passed |
 | Daily cost aggregation | Passed |
 | Account-wise cost aggregation | Passed |
@@ -254,13 +363,14 @@ The benchmark dataset is separate from the 2-million-record integrated billing d
 | DuckDB database connection | Passed |
 | dbt configuration validation | Passed |
 | dbt model execution | 3/3 Passed |
+| Automated dbt quality tests | 19/19 Passed |
+| Daily cost reconciliation | Passed |
 | Monthly cost reconciliation | Passed |
-| Automated dbt quality tests | 19 tests implemented; execution results pending verification |
-| Individual AWS normalization audit | Results pending verification |
-| Individual Azure normalization audit | Results pending verification |
-| 10-million-record benchmark | Results pending verification |
+| DuckDB performance target | Achieved |
 
-## 15. GitHub Collaboration
+All reported execution checks for the implemented Week 2 modules completed successfully.
+
+## 17. GitHub Collaboration
 
 All four team members completed their assigned Week 2 development activities using individual Git branches.
 
@@ -270,63 +380,77 @@ All four team members completed their assigned Week 2 development activities usi
 | Zaki | zaki | 5 | Merged |
 | Gurusai | gurusai | 5 | Merged |
 | Tanu Rana | TanuRana | 5 | Merged |
-| **Total** | **4 member branches** | **20** | **Completed** |
+| **Total** | **4 Member Branches** | **20** | **Completed** |
 
 All individual development commits were preserved during integration into the main branch.
 
-**Verified Week 2 Integration Commit:** `8f2cd83`
+**Week 2 Development Integration Commit:** `8f2cd83`
 
 **Commit Message:** Merge Week 2 - dbt Data Transformation and Quality Validation
 
-## 16. Key Achievements
+Additional documentation commits are maintained separately from the original development contributions.
 
-- Established a unified 11-column FOCUS-inspired billing schema.
-- Integrated 2 million mock cloud billing records.
-- Standardized billing data from AWS and Azure.
-- Processed simulated cloud expenditure of USD 13,629,321.62.
+## 18. Key Achievements
+
+- Implemented an 11-column FOCUS-inspired billing schema.
+- Integrated 2 million mock AWS and Azure billing records.
+- Analyzed USD 13,629,321.62 in simulated cloud expenditure.
+- Successfully completed AWS EC2 and Azure VM normalization audits.
 - Implemented daily, account-wise and service-wise cost analytics.
 - Successfully created all three dbt transformation models.
-- Achieved zero observed cost discrepancy in monthly billing reconciliation.
-- Implemented 19 automated dbt data quality tests.
-- Developed a 10-million-record synthetic performance benchmark.
+- Passed all 19 automated dbt quality tests.
+- Achieved a 100% dbt data test pass rate.
+- Verified zero observed cost discrepancy across daily and monthly transformations.
+- Achieved a DuckDB benchmark query execution time of 0.0676 seconds.
 - Successfully integrated 20 development commits from four team members.
 
-## 17. Current Limitations and Improvements
+## 19. Current Limitations and Future Improvements
 
 - The billing datasets are simulated and do not represent actual enterprise cloud expenditure.
 - The current schema implements a FOCUS-inspired subset rather than complete FOCUS 1.0 compliance.
 - Certain unavailable source fields are represented using null values or documented mock-data assumptions.
-- The current analytical implementation uses DuckDB instead of ClickHouse.
-- Deprecated dbt generic test argument syntax requires a future configuration update.
-- Final audit, automated test and benchmark execution results require verification.
+- The analytical implementation uses DuckDB rather than ClickHouse.
+- The benchmark record count requires independent confirmation from the complete benchmark output.
+- Deprecated dbt generic test argument syntax can be updated in future maintenance.
+- The global Python dependency conflict involving protobuf remains a recommended environment maintenance item.
 
-## 18. Week 3 Development Plan
+## 20. Week 3 Development Plan
 
 The next development phase will focus on unit economics and dashboard development.
 
 Planned activities include:
 
-- Generating daily active user and operational telemetry datasets.
-- Integrating business usage data with standardized cloud billing data.
-- Implementing cost-per-user and cost-per-unit calculations.
-- Developing unit economics transformation models using dbt.
-- Establishing dashboard connectivity with the analytical database.
-- Developing interactive cloud cost and business performance visualizations.
+- Generate daily active user and operational telemetry datasets.
+- Integrate business usage data with standardized cloud billing data.
+- Implement cost-per-user and cost-per-unit calculations.
+- Develop unit economics transformation models using dbt.
+- Establish dashboard connectivity with the analytical database.
+- Develop interactive cloud cost and business performance visualizations.
 
-## 19. Conclusion
+## 21. Conclusion
 
-Week 2 established the core data standardization, integration and transformation foundation of FinOpsFlow.
+Week 2 successfully established the core data standardization, integration and transformation foundation of FinOpsFlow.
 
-The system successfully integrates and analyzes 2 million mock billing records from AWS and Azure, with verified monthly cost reconciliation and successful dbt model creation.
+The system integrates and analyzes 2 million mock billing records from AWS and Azure, representing USD 13,629,321.62 in simulated cloud expenditure.
 
-The completed implementation provides a foundation for Week 3 unit economics calculations and dashboard development. Final quality test and performance benchmark results will be incorporated after verification.
+Both provider normalization audits passed, all three dbt models were created successfully, and all 19 automated dbt quality tests passed.
+
+The daily and monthly transformation models preserved the complete billing record count and financial totals with zero observed cost discrepancy.
+
+The DuckDB performance benchmark achieved a query execution time of 0.0676 seconds, successfully meeting the sub-second performance target.
+
+The implemented Week 2 modules have completed their reported execution tests and provide a foundation for Week 3 unit economics and dashboard development.
 
 ---
 
 **Project:** FinOpsFlow – Cloud Cost Intelligence & Unit Economics Engine
+
+**Organization:** Infotact Solutions
 
 **Prepared by:** Diddi Jaya Sruthi – Team Leader
 
 **Development Phase:** Week 2
 
 **Report Date:** 22 December 2026
+
+**Status:** Development Completed – Reported Validation Tests Passed
