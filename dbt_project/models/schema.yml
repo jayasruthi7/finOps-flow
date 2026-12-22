@@ -1,0 +1,82 @@
+version: 2
+
+models:
+  - name: daily_cloud_cost
+    description: >
+      Daily cloud billing aggregation by provider,
+      subaccount, service category and currency.
+
+    columns:
+      - name: billing_date
+        tests:
+          - not_null
+
+      - name: ProviderName
+        tests:
+          - not_null
+          - accepted_values:
+              values: ['AWS', 'Azure']
+
+      - name: SubAccountId
+        tests:
+          - not_null
+
+      - name: ServiceCategory
+        tests:
+          - not_null
+
+      - name: BillingCurrency
+        tests:
+          - not_null
+
+      - name: total_records
+        tests:
+          - not_null
+
+      - name: total_effective_cost
+        tests:
+          - not_null
+
+  - name: monthly_cloud_cost
+    description: >
+      Monthly cloud billing aggregation derived
+      from the daily cloud cost model.
+
+    columns:
+      - name: billing_month
+        tests:
+          - not_null
+
+      - name: ProviderName
+        tests:
+          - not_null
+          - accepted_values:
+              values: ['AWS', 'Azure']
+
+      - name: SubAccountId
+        tests:
+          - not_null
+
+      - name: ServiceCategory
+        tests:
+          - not_null
+
+      - name: BillingCurrency
+        tests:
+          - not_null
+
+      - name: monthly_records
+        tests:
+          - not_null
+
+      - name: monthly_effective_cost
+        tests:
+          - not_null
+
+      - name: active_billing_days
+        tests:
+          - not_null
+
+      - name: average_daily_cost
+        tests:
+          - not_null
