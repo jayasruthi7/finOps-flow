@@ -202,3 +202,187 @@ def test_unit_economics():
 
 if __name__ == "__main__":
     test_unit_economics()
+
+
+import csv
+
+
+TELEMETRY_PATH = Path(
+    "data/parquet/business_telemetry.parquet"
+)
+
+UNIT_ECONOMICS_OUTPUT = Path(
+    "data/processed/daily_unit_economics.csv"
+)
+
+
+def integrate_daily_unit_economics():
+
+    if not TELEMETRY_PATH.exists():
+        raise FileNotFoundError(
+            "Business telemetry Parquet file not found."
+        )
+
+    daily_costs = get_daily_cloud_cost()
+
+    connection = duckdb.connect()
+
+    try:
+        telemetry_rows = connection.execute("""
+            SELECT
+                billing_date,
+                daily_active_users,
+                premium_users,
+                free_users,
+                api_requests
+            FROM read_parquet(?)
+            ORDER BY billing_date
+        """, [str(TELEMETRY_PATH)]).fetchall()
+
+    finally:
+        connection.close()
+
+    telemetry = {}
+
+    for row in telemetry_rows:
+
+        billing_date = row[0]
+
+        if billing_date is None:
+            raise ValueError("Missing telemetry date.")
+
+        if billing_date in telemetry:
+            raise ValueError(
+                f"Duplicate telemetry date: {billing_date}"
+            )
+
+        telemetry[billing_date] = row[1:]
+
+    billing_dates = {
+        row[0] for row in daily_costs
+    }
+
+    if billing_dates != set(telemetry):
+        raise ValueError(
+            "Billing and telemetry dates do not match."
+        )
+
+    results = []
+
+    print("\nFinOpsFlow - Daily Unit Economics")
+    print("=" * 70)
+
+    for date, currency, records, cost in daily_costs:
+
+        metrics = calculate_unit_economics(
+            cost,
+            *telemetry[date]
+        )
+
+        allocated_cost = (
+            metrics["premium_allocated_cost"]
+            + metrics["free_allocated_cost"]
+            + metrics["unallocated_cost"]
+        )
+
+        if allocated_cost != cost:
+            raise ValueError(
+                f"Cost reconciliation failed: {date}"
+            )
+
+        result = {
+            "billing_date": date.isoformat(),
+            "billing_currency": currency,
+            "billing_records": records,
+            **metrics
+        }
+
+        results.append(result)
+
+        print(
+            f"{date} | {currency} | "
+            f"Users: {metrics['daily_active_users']:,} | "
+            f"Cost/User: "
+            f"{metrics['cost_per_active_user']} | "
+            f"Cost/Premium User: "
+            f"{metrics['cost_per_premium_user']}"
+        )
+
+    UNIT_ECONOMICS_OUTPUT.parent.mkdir(
+        parents=True,
+        exist_ok=True
+    )
+
+    with UNIT_ECONOMICS_OUTPUT.open(
+        "w",
+        newline="",
+        encoding="utf-8"
+    ) as file:
+
+        writer = csv.DictWriter(
+            file,
+            fieldnames=list(results[0].keys())
+        )
+
+        writer.writeheader()
+        writer.writerows(results)
+
+    print("\nIntegration Summary")
+    print("=" * 50)
+
+    print("Integrated daily records:", len(results))
+
+    print(
+        "Total billing records:",
+        sum(row["billing_records"] for row in results)
+    )
+
+    currencies = sorted({
+        row["billing_currency"] for row in results
+    })
+
+    for currency in currencies:
+
+        currency_rows = [
+            row for row in results
+            if row["billing_currency"] == currency
+        ]
+
+        total_cost = sum(
+            row["total_cloud_cost"]
+            for row in currency_rows
+        )
+
+        total_allocated = sum(
+            row["premium_allocated_cost"]
+            + row["free_allocated_cost"]
+            + row["unallocated_cost"]
+            for row in currency_rows
+        )
+
+        print(
+            f"Total cloud cost: "
+            f"{currency} {total_cost:,.2f}"
+        )
+
+        print(
+            f"Total allocated and unallocated cost: "
+            f"{currency} {total_allocated:,.2f}"
+        )
+
+        print(
+            f"Cost discrepancy: "
+            f"{total_cost - total_allocated:,.2f}"
+        )
+
+    print("Date alignment validation passed!")
+    print("Duplicate date validation passed!")
+    print("Cost reconciliation passed!")
+    print("Output file:", UNIT_ECONOMICS_OUTPUT)
+    print("Unit Economics Day 3 completed successfully!")
+
+    return results
+
+
+if __name__ == "__main__":
+    integrate_daily_unit_economics()
