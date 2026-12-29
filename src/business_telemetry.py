@@ -246,3 +246,159 @@ def convert_telemetry_to_parquet():
 
 if __name__ == "__main__":
     convert_telemetry_to_parquet()
+
+TELEMETRY_SUMMARY_PATH = Path(
+    "data/processed/business_telemetry_summary.parquet"
+)
+
+
+def analyze_business_telemetry():
+
+    if not PARQUET_OUTPUT_PATH.exists():
+        convert_telemetry_to_parquet()
+
+    validate_business_telemetry()
+
+    TELEMETRY_SUMMARY_PATH.parent.mkdir(
+        parents=True,
+        exist_ok=True
+    )
+
+    connection = duckdb.connect()
+
+    try:
+
+        connection.read_parquet(
+            str(PARQUET_OUTPUT_PATH)
+        ).create_view("business_telemetry")
+
+        quality = connection.execute("""
+            SELECT
+                COUNT(*),
+                COUNT(DISTINCT billing_date),
+                COUNT(*) FILTER (
+                    WHERE billing_date IS NULL
+                       OR daily_active_users IS NULL
+                       OR premium_users IS NULL
+                       OR free_users IS NULL
+                       OR api_requests IS NULL
+                       OR daily_active_users < 0
+                       OR premium_users < 0
+                       OR free_users < 0
+                       OR api_requests < 0
+                       OR premium_users + free_users
+                           != daily_active_users
+                ),
+                MIN(billing_date),
+                MAX(billing_date)
+            FROM business_telemetry
+        """).fetchone()
+
+        if quality != (
+            10, 10, 0, START_DATE, END_DATE
+        ):
+            raise ValueError(
+                "Parquet telemetry quality check failed."
+            )
+
+        query = """
+            WITH daily_metrics AS (
+                SELECT
+                    billing_date,
+                    daily_active_users,
+                    premium_users,
+                    free_users,
+                    api_requests,
+
+                    ROUND(
+                        100.0 * premium_users
+                        / NULLIF(daily_active_users, 0),
+                        2
+                    ) AS premium_user_percentage,
+
+                    ROUND(
+                        1.0 * api_requests
+                        / NULLIF(daily_active_users, 0),
+                        2
+                    ) AS api_requests_per_user,
+
+                    LAG(daily_active_users) OVER (
+                        ORDER BY billing_date
+                    ) AS previous_day_users
+
+                FROM business_telemetry
+            )
+
+            SELECT
+                *,
+
+                ROUND(
+                    100.0 * (
+                        daily_active_users
+                        - previous_day_users
+                    )
+                    / NULLIF(previous_day_users, 0),
+                    2
+                ) AS daily_user_growth_percentage
+
+            FROM daily_metrics
+
+            ORDER BY billing_date
+        """
+
+        cursor=connection.cursor()
+        cursor.execute(f"COPY({query})TO'{str(TELEMETRY_SUMMARY_PATH)}'")
+        rows=cursor.execute(query).fetchall()
+        cursor.close()
+
+        print("\nFinOpsFlow - Telemetry Analytics")
+        print("=" * 65)
+
+        for row in rows:
+
+            print(
+                f"{row[0]} | "
+                f"Users: {row[1]:,} | "
+                f"Premium %: {row[5]} | "
+                f"API/User: {row[6]} | "
+                f"Growth %: {row[8]}"
+            )
+
+        summary = connection.execute("""
+            SELECT
+                COUNT(*),
+                SUM(daily_active_users),
+                SUM(premium_users),
+                SUM(free_users),
+                SUM(api_requests)
+            FROM business_telemetry
+        """).fetchone()
+
+        days, users, premium, free, requests = summary
+
+        if premium + free != users:
+            raise ValueError(
+                "Aggregate user reconciliation failed."
+            )
+
+        print("\nTelemetry Analytics Summary")
+        print("=" * 50)
+
+        print("Total days:", days)
+        print(f"Total active user-days: {users:,}")
+        print(f"Total premium user-days: {premium:,}")
+        print(f"Total free user-days: {free:,}")
+        print(f"Total API requests: {requests:,}")
+
+        print("Parquet quality validation passed!")
+        print("User reconciliation passed!")
+        print("Telemetry analytics exported!")
+        print("Output file:", TELEMETRY_SUMMARY_PATH)
+        print("Business Telemetry Day 3 completed!")
+
+    finally:
+        connection.close()
+
+
+if __name__ == "__main__":
+    analyze_business_telemetry()
