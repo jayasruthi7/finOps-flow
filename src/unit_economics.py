@@ -53,9 +53,6 @@ def get_daily_cloud_cost(database_path=DATABASE_PATH):
     finally:
         connection.close()
 
-if __name__ == "__main__":
-    get_daily_cloud_cost()
-
 
 from decimal import Decimal, ROUND_HALF_UP
 
@@ -198,10 +195,6 @@ def test_unit_economics():
     print("\nCost allocation validation passed!")
     print("Zero-denominator validation passed!")
     print("Unit Economics Day 2 completed successfully!")
-
-
-if __name__ == "__main__":
-    test_unit_economics()
 
 
 import csv
@@ -383,6 +376,11 @@ def integrate_daily_unit_economics():
 
     return results
 
+def main():
+    test_unit_economics()
+    integrate_daily_unit_economics()
+
 
 if __name__ == "__main__":
-    integrate_daily_unit_economics()
+    main()
+
