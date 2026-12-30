@@ -68,8 +68,7 @@ premium_allocation AS (
                 THEN CAST(
                     ROUND(
                         total_cloud_cost
-- premium_users
-                        / daily_active_users,
+                        * (CAST(premium_users AS DECIMAL(18, 6)) / CAST(daily_active_users AS DECIMAL(18, 6))),
                         2
                     ) AS DECIMAL(18, 2)
                 )
