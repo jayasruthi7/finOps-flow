@@ -21,3 +21,5 @@ logs/
 node_modules/
 dist/
 .vite/
+# Generated dashboard output
+data/processed/finopsflow_dashboard.png
