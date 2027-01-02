@@ -155,11 +155,134 @@ def validate_daily_cloud_costs(
 
     return aggregated
 
+def detect_anomalies(
+    records,
+    window_size=3,
+    threshold_percentage=30
+):
+    """Detect cloud cost spikes using historical averages."""
 
+    if window_size < 2:
+        raise ValueError("Window size must be at least 2.")
+
+    threshold = Decimal(str(threshold_percentage))
+
+    if not threshold.is_finite() or threshold <= 0:
+        raise ValueError("Threshold must be positive.")
+
+    grouped = {}
+    anomalies = []
+
+    for row in records:
+        key = (
+            row["provider"],
+            row["account_id"],
+            row["service_name"],
+            row["service_category"],
+            row["billing_currency"],
+        )
+
+        grouped.setdefault(key, []).append(row)
+
+    for key, group in grouped.items():
+
+        group.sort(key=lambda row: row["billing_date"])
+
+        for index in range(window_size, len(group)):
+
+            current = group[index]
+
+            history = group[index - window_size:index]
+
+            expected_cost = sum(
+                (
+                    Decimal(str(row["daily_cloud_cost"]))
+                    for row in history
+                ),
+                Decimal("0")
+            ) / Decimal(window_size)
+
+            actual_cost = Decimal(
+                str(current["daily_cloud_cost"])
+            )
+
+            if expected_cost <= 0:
+                continue
+
+            cost_difference = actual_cost - expected_cost
+
+            percentage_increase = (
+                cost_difference / expected_cost
+            ) * Decimal("100")
+
+            if percentage_increase >= threshold:
+
+                anomalies.append({
+                    "billing_date": current["billing_date"],
+                    "provider": key[0],
+                    "account_id": key[1],
+                    "service_name": key[2],
+                    "service_category": key[3],
+                    "billing_currency": key[4],
+                    "actual_cost": actual_cost.quantize(
+                        Decimal("0.01")
+                    ),
+                    "expected_cost": expected_cost.quantize(
+                        Decimal("0.01")
+                    ),
+                    "cost_difference": cost_difference.quantize(
+                        Decimal("0.01")
+                    ),
+                    "percentage_increase":
+                        percentage_increase.quantize(
+                            Decimal("0.01")
+                        ),
+                })
+
+    return sorted(
+        anomalies,
+        key=lambda row: row["percentage_increase"],
+        reverse=True
+    )
+
+
+def test_anomaly_detection():
+    """Validate detection using a controlled cost spike."""
+
+    from datetime import date, timedelta
+
+    sample_records = []
+
+    for index, cost in enumerate(
+        [1000, 1000, 1000, 1400]
+    ):
+        sample_records.append({
+            "billing_date": date(2026, 12, 1)
+                            + timedelta(days=index),
+            "provider": "AWS",
+            "account_id": "TEST-ACCOUNT",
+            "service_name": "AmazonEC2",
+            "service_category": "Compute",
+            "billing_currency": "USD",
+            "daily_cloud_cost": Decimal(str(cost)),
+        })
+
+    anomalies = detect_anomalies(sample_records)
+
+    assert len(anomalies) == 1
+    assert anomalies[0]["actual_cost"] == Decimal("1400.00")
+    assert anomalies[0]["expected_cost"] == Decimal("1000.00")
+    assert anomalies[0]["cost_difference"] == Decimal("400.00")
+    assert anomalies[0]["percentage_increase"] == Decimal("40.00")
+
+    print("\nControlled anomaly detection test: PASSED")
+    print("Expected cost: 1,000.00")
+    print("Actual cost: 1,400.00")
+    print("Cost increase: 40.00%")
 def main():
     print("=" * 65)
     print("FINOPSFLOW - CLOUD COST ANOMALY DETECTION")
-    print("Week 4 - Day 1 Initialization")
+    print("Week 4 - Day 2 Anomaly Detection")
     print("=" * 65)
 
     print("\nResource Identifier Coverage:")
@@ -206,9 +329,34 @@ def main():
     print("Provider, account and service level")
     print("Resource-level extraction available for future use.")
 
-    print("\nWeek 4 Day 1 initialization completed!")
-    print("=" * 65)
+    print("\nRunning Cloud Cost Anomaly Detection")
 
+    anomalies = detect_anomalies(
+        records,
+        window_size=3,
+        threshold_percentage=30
+    )
+
+    print("Historical baseline: 3 previous observations")
+    print("Anomaly threshold: 30%")
+    print(f"Detected anomalies: {len(anomalies)}")
+
+    for anomaly in anomalies[:10]:
+        print(
+            f"{anomaly['billing_date']} | "
+            f"{anomaly['provider']} | "
+            f"{anomaly['service_name']} | "
+            f"Increase: "
+            f"{anomaly['percentage_increase']}%"
+        )
+
+    if not anomalies:
+        print("No significant cost spikes detected.")
+
+    test_anomaly_detection()
+
+    print("\nWeek 4 Day 2 anomaly detection completed!")
+    print("=" * 65)
 
 if __name__ == "__main__":
     main()
